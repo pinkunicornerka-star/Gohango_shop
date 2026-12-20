@@ -1,0 +1,8 @@
+/* back office only */
+#loginBox{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:16px}
+#loginBox form{width:min(400px,100%);display:grid;gap:12px}
+#whoBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:12px}
+#seedCard,#staffCard{margin-top:16px}
+#staffCard summary{cursor:pointer;padding:4px 0}
+.urow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dotted var(--line)}
+.urow select{width:auto}

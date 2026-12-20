@@ -1,0 +1,31 @@
+# Apply database changes to the TEST (dev) or REAL (prod) database — run by hand from the Actions tab.
+# Always run "dev" first, check the preview site, then "prod".
+# Needs repository secrets DEV_DATABASE_URL and PROD_DATABASE_URL (Supabase "Session pooler" connection strings).
+name: Database migrate
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'dev = ฐานข้อมูลทดสอบ, prod = ฐานข้อมูลร้านจริง'
+        type: choice
+        options: [dev, prod]
+        required: true
+      seed:
+        description: 'เพิ่มข้อมูลตั้งต้น (เมนู/วัตถุดิบ/ค่าตั้ง) เฉพาะที่ยังไม่มี — ใช้ครั้งแรก'
+        type: boolean
+        default: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Show pending changes
+        run: node scripts/migrate.mjs --status
+        env: { DATABASE_URL: "${{ inputs.target == 'prod' && secrets.PROD_DATABASE_URL || secrets.DEV_DATABASE_URL }}" }
+      - name: Apply
+        run: node scripts/migrate.mjs ${{ inputs.seed && '--seed' || '' }}
+        env: { DATABASE_URL: "${{ inputs.target == 'prod' && secrets.PROD_DATABASE_URL || secrets.DEV_DATABASE_URL }}" }

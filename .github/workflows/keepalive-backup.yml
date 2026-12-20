@@ -1,0 +1,26 @@
+# 1) Every 2 days: open /api/health on the real site so the free Supabase project isn't paused for inactivity.
+# 2) Every Sunday: download a backup of the real database (kept 30 days as a private workflow artifact).
+# Needs: repository variable PROD_URL (e.g. https://gohango.vercel.app) and secret PROD_DATABASE_URL.
+name: Keep alive + backup
+on:
+  schedule:
+    - cron: '17 1 */2 * *'     # keep-alive (about 08:17 Bangkok time)
+    - cron: '43 20 * * 0'      # backup (Monday ~03:43 Bangkok time)
+  workflow_dispatch:
+jobs:
+  keepalive:
+    if: github.event.schedule != '43 20 * * 0'
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS "${{ vars.PROD_URL }}/api/health"
+  backup:
+    if: github.event.schedule == '43 20 * * 0' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump database
+        env: { DATABASE_URL: "${{ secrets.PROD_DATABASE_URL }}" }
+        run: |
+          docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump "$DATABASE_URL" --schema=public --schema=gh_meta --no-owner --no-privileges' > gohango-backup.sql
+          gzip gohango-backup.sql && ls -lh gohango-backup.sql.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: 'gohango-backup-${{ github.run_id }}', path: gohango-backup.sql.gz, retention-days: 30 }

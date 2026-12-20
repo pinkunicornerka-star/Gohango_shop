@@ -1,0 +1,16 @@
+{
+  "name": "gohango",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GOHANGO โกฮังโก — ร้านข้าวปั้นออนไลน์ (หน้าร้าน + หลังบ้าน) บน Vercel + Supabase",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "seed:sql": "node scripts/make-seed-sql.mjs",
+    "test": "node --test tests/unit/*.test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "pg": "8.23.1"
+  }
+}

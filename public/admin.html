@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOHANGO หลังบ้าน</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Kanit:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="logo"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8C62 8 92 70 92 80c0 8-6 12-14 12H22c-8 0-14-4-14-12C8 70 38 8 50 8z" fill="#fff"/><ellipse cx="41" cy="50" rx="4" ry="5" fill="#2b1a1d"/><ellipse cx="59" cy="50" rx="4" ry="5" fill="#2b1a1d"/><ellipse cx="32" cy="60" rx="6" ry="3.5" fill="#ff9fb0"/><ellipse cx="68" cy="60" rx="6" ry="3.5" fill="#ff9fb0"/><rect x="30" y="66" width="40" height="26" rx="4" fill="#1c1b1b"/></svg><span>GOHANGO <b>โกฮังโก</b></span><i id="modeTag" hidden>หลังบ้าน</i></div>
+  <span id="status">กำลังเชื่อมต่อ…</span>
+  <a class="lnk" id="toShop" href="/" target="_blank" rel="noopener" hidden>ดูหน้าร้าน</a>
+</div></header>
+
+<main>
+<section id="v-shop">
+  <div id="chatBanner"></div>
+  <div class="topbar"><div class="wrap">
+    <div><h1 id="shopName">GOHANGO ข้าวปั้นญี่ปุ่นสไตล์ไทย</h1><p class="tagline">หิวระหว่างคาบ? สั่งเลย ส่งถึงหอ ส่งถึงตึกเรียน</p><div class="openline"><span id="openLine"></span> · <span id="qMini">คิวตอนนี้ – คิว</span></div></div>
+    <span class="acts"><button type="button" class="dark mineBtn" id="goStatus" hidden>ออเดอร์ของฉัน</button><button type="button" class="trackBtn" id="trackBtn">ติดตามออเดอร์เดิม</button></span>
+  </div></div>
+  <div id="pgOrder" class="wrap">
+    <div class="two">
+      <div>
+        <h2>1. เลือกเมนู</h2>
+        <div id="menuGrid" class="grid"></div>
+        <div id="builder" class="card"></div>
+      </div>
+      <aside class="card cart">
+        <h2>ตะกร้าของคุณ</h2>
+        <div id="cartList"></div>
+        <form id="checkout" autocomplete="off">
+          <div class="row">
+            <label>ชื่อผู้รับ *<input id="cName" name="gh-name" autocomplete="off" required maxlength="60"></label>
+            <label>เบอร์โทร *<input id="cPhone" name="gh-phone" type="tel" autocomplete="off" required maxlength="20"></label>
+          </div>
+          <div class="dnote" id="dNote" hidden></div>
+          <label>ที่อยู่จัดส่ง / หมายเหตุ<textarea id="cAddr" name="gh-address" autocomplete="off" maxlength="400" placeholder="เช่น หอ A ห้อง 204 · ไม่ใส่ต้นหอม"></textarea></label>
+          <input type="hidden" id="cNote" value="">
+          <label class="chk" style="font-size:14px"><input type="checkbox" id="cConsent"> <span>ยินยอมให้ร้านใช้ข้อมูลนี้เพื่อจัดส่งและติดต่อ (<a href="/privacy" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a>)</span></label>
+          <button class="pri" id="confirmBtn" type="submit">ยืนยันการสั่งซื้อ</button>
+          <p class="small muted" style="margin:0;text-align:center">ชำระด้วยการสแกน QR พร้อมเพย์หลังยืนยัน</p>
+          <p class="err" id="ckMsg" role="alert"></p>
+        </form>
+      </aside>
+    </div>
+  </div>
+  <div id="pgStatus" hidden>
+    <div class="shero"><div class="wrap" id="sHero"></div></div>
+    <div class="wrap"><div id="myOrder"></div><p style="margin:20px 0"><button type="button" class="pri" id="orderMore">+ สั่งเมนูเพิ่ม</button></p></div>
+  </div>
+  <div class="cartbar" id="cartBar" hidden><span id="cbText"></span><button type="button" class="pri" id="cbGo">ไปที่ตะกร้า · ชำระเงิน</button></div>
+</section>
+
+<section id="v-back" hidden>
+  <div class="wrap">
+    <div id="gate" class="card gate" hidden><h2>หน้านี้สำหรับเจ้าของร้านและพนักงาน</h2><p class="muted">ถ้าคุณเป็นลูกค้า สั่งอาหารได้ที่หน้าร้าน</p><a href="/">ไปหน้าร้าน</a></div>
+    <div id="whoBar" hidden><span></span><button type="button" id="logoutBtn">ออกจากระบบ</button></div>
+    <div id="seedCard" class="card" hidden><h2>ร้านยังไม่มีข้อมูล</h2><p>นำเข้าเมนู วัตถุดิบ สูตร และค่าตั้งต้นของร้าน (เพิ่มเฉพาะรายการที่ยังไม่มี ไม่เขียนทับข้อมูลเดิม)</p><button class="pri" type="button" id="seedBtn">นำเข้าข้อมูลตั้งต้น</button><p class="err" id="seedMsg"></p></div>
+    <details id="staffCard" class="card" hidden><summary><b>บัญชีผู้ใช้หลังบ้าน</b> <span class="small muted">อนุมัติพนักงานใหม่ / เปลี่ยนสิทธิ์</span></summary><div id="staffList"><p class="muted">กำลังโหลด…</p></div></details>
+
+    <div id="backApp">
+      <div class="soundbar"><button type="button" id="soundBtn" class="hbtn">เสียงแจ้งเตือน: ปิด</button><button type="button" id="soundTest" class="hbtn">ทดสอบ</button><span id="soundNote" class="small muted">แตะเปิดเสียงทุกครั้งที่เปิดหน้าหลังบ้าน เมื่อมีออเดอร์ใหม่ระบบจะพูดแจ้งเตือน</span></div>
+      <div id="shopChatBanner"></div>
+      <div class="subnav" id="subnav">
+        <button data-sub="kitchen" class="on">ออเดอร์สด</button>
+        <button data-sub="dash">ภาพรวม</button>
+        <button data-sub="stock">สต๊อก</button>
+        <button data-sub="menu">เมนูและสูตร</button>
+        <button data-sub="orders">ประวัติ</button>
+        <button data-sub="money">กำไร/ขาดทุน</button>
+        <button data-sub="settings">ตั้งค่า</button>
+      </div>
+      <div id="adminBody"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
+<dialog id="chatDlg" class="chatdlg" aria-labelledby="chatTitle">
+  <div class="chathead"><h2 id="chatTitle">แชท</h2><button type="button" id="chatClose">ปิด</button></div>
+  <div id="chatList" class="chatlist" aria-live="polite"></div>
+  <div id="chatPrev"></div>
+  <form id="chatForm" class="chatform"><label class="chatimg"><input class="vh" type="file" accept="image/*" id="chatFile">แนบรูป</label><input id="chatText" maxlength="500" placeholder="พิมพ์ข้อความ…" autocomplete="off" aria-label="ข้อความ"><button class="pri" type="submit" id="chatSend">ส่ง</button></form>
+</dialog>
+<div id="toast" hidden role="status"></div>
+<footer><div class="wrap" id="foot">© GOHANGO โกฮังโก · <a href="/privacy">นโยบายความเป็นส่วนตัว</a></div></footer>
+
+<div id="loginBox" hidden>
+  <form id="loginForm" class="card">
+    <h2 id="lgTitle">เข้าสู่ระบบหลังบ้าน GOHANGO</h2>
+    <label>อีเมล<input id="lgEmail" type="email" autocomplete="username" required></label>
+    <label>รหัสผ่าน<input id="lgPass" type="password" autocomplete="current-password" minlength="8" required></label>
+    <button class="pri" type="submit" id="lgBtn">เข้าสู่ระบบ</button>
+    <p class="err" id="lgErr" role="alert"></p>
+    <p class="small" style="margin:0;display:flex;gap:12px;flex-wrap:wrap"><button type="button" class="linkbtn" id="lgSwitch">สมัครบัญชีพนักงาน</button><button type="button" class="linkbtn" id="lgForgot">ลืมรหัสผ่าน</button></p>
+    <p class="small muted" style="margin:0">สำหรับเจ้าของร้านและพนักงานเท่านั้น บัญชีที่สมัครใหม่ต้องรอเจ้าของร้านอนุมัติก่อนใช้งาน · ลูกค้าสั่งอาหารได้ที่ <a href="/">หน้าร้าน</a></p>
+  </form>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="/vendor/supabase.js"></script>
+<script src="/js/env.js"></script>
+<script>window.GOHANGO_MODE="back"</script>
+<script src="/js/admin-auth.js"></script>
+<script src="/js/rules.js"></script>
+<script src="/js/supabase-adapter.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
