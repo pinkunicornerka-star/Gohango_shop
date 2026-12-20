@@ -3,16 +3,30 @@
 // 2) copies the Supabase browser library into public/vendor/
 import { writeFileSync, mkdirSync, copyFileSync, existsSync, readFileSync } from 'node:fs';
 
-// local runs can keep values in .env.local (never committed)
-const local = new URL('../.env.local', import.meta.url);
-if (existsSync(local)) {
-  for (const line of readFileSync(local, 'utf8').split('\n')) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+// local runs keep values in .env.local (or .env) — never committed
+const loaded = [];
+for (const name of ['.env.local', '.env']) {
+  const f = new URL('../' + name, import.meta.url);
+  if (!existsSync(f)) continue;
+  loaded.push(name);
+  for (const line of readFileSync(f, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
     if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
 }
+if (loaded.length) console.log('อ่านค่าจาก:', loaded.join(', '));
 
-const url = process.env.SUPABASE_URL || '';
+// accept the dashboard link by mistake: https://supabase.com/dashboard/project/<ref> → https://<ref>.supabase.co
+let url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const dash = url.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+if (dash) {
+  url = `https://${dash[1]}.supabase.co`;
+  console.warn(`SUPABASE_URL เป็นลิงก์หน้าแดชบอร์ด — ใช้ ${url} แทน (ควรแก้ในไฟล์ .env.local ด้วย)`);
+}
+if (url && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) && !/^http:\/\/localhost/.test(url)) {
+  console.warn('SUPABASE_URL ดูไม่ถูกต้อง ควรเป็นแบบ https://xxxx.supabase.co — ตอนนี้คือ', url);
+}
+process.env.SUPABASE_URL = url;
 const anon = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '';
 const appEnv = process.env.APP_ENV || process.env.VERCEL_ENV || 'development';
 
