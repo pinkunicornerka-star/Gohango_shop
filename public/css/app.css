@@ -244,3 +244,10 @@ footer{background:var(--soft);border-top:2px dashed var(--line);margin-top:30px}
 #chatDlg .chathead{background-color:var(--nori);background-image:radial-gradient(#ffffff30 2px,transparent 2.6px);background-size:22px 22px}
 .msg{border-radius:18px}.msg.me{border-bottom-right-radius:6px}.msg:not(.me){border-bottom-left-radius:6px}
 @media (prefers-reduced-motion:reduce){.mcard:hover{transform:none}}
+/* menu photo editor (back office) */
+.imgedit{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:6px}
+.imgcell{display:grid;gap:6px;border:1px solid var(--line);border-radius:16px;padding:8px;align-content:start}
+.imgbox{aspect-ratio:4/3;border-radius:12px;background:var(--soft);display:grid;place-items:center;overflow:hidden}
+.imgbox img{width:100%;height:100%;object-fit:cover;display:block}
+.imgbtn{min-height:42px;font-size:15px;border-style:solid;border-width:1px}
+.imgcell button{min-height:38px;font-size:14px}

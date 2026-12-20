@@ -160,6 +160,43 @@ async function rest(req, res, url) {
   } catch (e) { pgError(res, e); }
 }
 
+/* ---------- /storage/v1 (menu photos; files kept in tests/local/out/storage) ---------- */
+const STORE = path.join(ROOT, 'tests/local/out/storage');
+const readRaw = req => new Promise(r => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => r(Buffer.concat(c))); });
+async function storage(req, res, url) {
+  const { mkdir, writeFile, unlink } = await import('node:fs/promises');
+  const m = url.pathname.match(/^\/storage\/v1\/object\/(public\/)?([a-z-]+)(?:\/(.*))?$/);
+  if (!m) return send(res, 404, { message: 'not found' });
+  const [, pub, bucket, key] = m;
+  if (req.method === 'GET' && pub) return serveFile(res, path.join(STORE, bucket, decodeURIComponent(key || '')));
+  const staff = await asCaller(claimsOf(req), c => c.query('select public.is_staff() as s')).then(r => r.rows[0].s).catch(() => false);
+  if (!staff) return send(res, 403, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' });
+  if (req.method === 'POST' || req.method === 'PUT') {
+    let body = await readRaw(req);
+    const ct = req.headers['content-type'] || '';
+    if (ct.startsWith('multipart/form-data')) {              // pull the file part out of the form
+      const b = Buffer.from('--' + ct.split('boundary=')[1]);
+      const parts = []; let i = body.indexOf(b);
+      while (i >= 0) { const j = body.indexOf(b, i + b.length); if (j < 0) break; parts.push(body.subarray(i + b.length, j)); i = j; }
+      const filePart = parts.find(p => /content-type:\s*image\//i.test(p.subarray(0, 300).toString())) || parts[parts.length - 1];
+      const h = filePart.indexOf('\r\n\r\n'); body = filePart.subarray(h + 4, filePart.length - 2);
+    }
+    const file = path.join(STORE, bucket, decodeURIComponent(key));
+    await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, body);
+    return send(res, 200, { Key: bucket + '/' + key, Id: randomUUID() });
+  }
+  if (req.method === 'DELETE') {
+    const { prefixes = [] } = JSON.parse((await readRaw(req)).toString() || '{}');
+    for (const p of prefixes) await unlink(path.join(STORE, bucket, p)).catch(() => {});
+    return send(res, 200, prefixes.map(name => ({ name })));
+  }
+  send(res, 405, {});
+}
+async function serveFile(res, file) {
+  try { const b = await readFile(file); res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); res.end(b); }
+  catch { send(res, 404, { error: 'not found' }); }
+}
+
 /* ---------- static + api ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
 async function serveStatic(req, res, url) {
@@ -179,6 +216,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/auth/v1')) return await auth(req, res, url);
     if (url.pathname.startsWith('/rest/v1/')) return await rest(req, res, url);
+    if (url.pathname.startsWith('/storage/v1/')) return await storage(req, res, url);
     if (url.pathname.startsWith('/api/')) {
       const name = url.pathname.slice(5).replace(/[^a-z-]/g, '');
       return await require(path.join(ROOT, 'api', name + '.js'))(req, res);

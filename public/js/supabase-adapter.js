@@ -235,6 +235,12 @@
     }
   };
 
+  /* ---------------------------------------------------------------- menu photos */
+  var IMG_BUCKET = 'menu-images';
+  var IMG_PREFIX = ENV.SUPABASE_URL.replace(/\/$/, '') + '/storage/v1/object/public/' + IMG_BUCKET + '/';
+  // app.js only shows photos from our own img/ folder, our bucket, or small inline JPEGs
+  window.GH_IMG_OK = function (u) { return typeof u === 'string' && u.indexOf(IMG_PREFIX) === 0 && /^[A-Za-z0-9_\-\/.%]+$/.test(u.slice(IMG_PREFIX.length)); };
+
   /* ---------------------------------------------------------------- server actions */
   async function token() { var s = (await sb.auth.getSession()).data.session; return s && s.access_token; }
   async function rpc(fn, args, tables) {
@@ -253,6 +259,22 @@
     },
     claimPayment: function (id) { return rpc('claim_payment', { p_order: id }, ['orders']); },
     cancelMyOrder: function (id) { return rpc('cancel_my_order', { p_order: id }, ['orders', 'stock_movements']); },
+    // menu photos → Supabase Storage bucket "menu-images" (staff only, see migration 20261220000200)
+    uploadMenuImage: async function (menuId, sizeId, dataUrl) {
+      var bin = atob(dataUrl.split(',')[1]), buf = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      var path = String(menuId).replace(/[^A-Za-z0-9_-]/g, '') + '/' + String(sizeId).replace(/[^A-Za-z0-9_-]/g, '') + '-' + Date.now().toString(36) + '.jpg';
+      var up = await sb.storage.from(IMG_BUCKET).upload(path, new Blob([buf], { type: 'image/jpeg' }), { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+      if (up.error) throw fail(up.error);
+      return sb.storage.from(IMG_BUCKET).getPublicUrl(path).data.publicUrl;
+    },
+    // delete photos that are no longer used (only our own bucket's files)
+    removeMenuImages: async function (urls) {
+      var paths = (urls || []).filter(function (u) { return typeof u === 'string' && u.indexOf(IMG_PREFIX) === 0; }).map(function (u) { return decodeURIComponent(u.slice(IMG_PREFIX.length)); });
+      if (!paths.length) return;
+      var r = await sb.storage.from(IMG_BUCKET).remove(paths);
+      if (r.error) throw fail(r.error);
+    },
     // starting data (menus, ingredients, settings). Only adds rows that don't exist yet.
     importSeed: async function (data) {
       for (var table in data) {

@@ -150,6 +150,19 @@ test('staff sign-up waits for approval; admin approves; staff edits reach the sh
   assert.deepEqual((await Bc.get('chat_messages?order_id=eq.' + oid1)).body, []);
 });
 
+test('menu photos: only staff may write to the storage bucket', async () => {
+  const as = async (email, fn) => { const c = await db.connect(); try {
+    await c.query('begin');
+    const uid = email ? (await c.query('select id from auth.users where email=$1', [email])).rows[0].id : (await c.query("select id from auth.users where is_anonymous limit 1")).rows[0].id;
+    await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: 'authenticated' })]);
+    await c.query('set local role authenticated');
+    return await fn(c).then(() => 'ok', e => e.code);
+  } finally { await c.query('rollback'); c.release(); } };
+  const ins = c => c.query(`insert into storage.objects (bucket_id, name) values ('menu-images', 'M01/test.jpg')`);
+  assert.equal(await as(null, ins), '42501', 'customer refused');
+  assert.equal(await as('staff@test.local', ins), 'ok', 'staff allowed');
+});
+
 test('order numbers stay unique under parallel orders', async () => {
   const rs = await Promise.all(Array.from({ length: 6 }, () => Bc.order({ items: [line()], customer, consent: true })));
   rs.forEach(r => assert.equal(r.status, 200, JSON.stringify(r.body)));

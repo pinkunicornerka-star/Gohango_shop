@@ -97,6 +97,23 @@ async def main():
         check('shop shows the new price', True)
         sql("update menus set data = data || '{\"base_price\":39}' where id='M01'")
 
+        # staff adds a photo to a menu that has none, then removes it
+        sql("update menus set data = data - 'images' where id='M03'")
+        await S.click('[data-edit=menus][data-id=M03]'); await S.wait_for_selector('#dlgForm .imgedit')
+        await S.set_input_files('#dlgForm input[data-menuimg=S]', os.path.join(os.path.dirname(__file__), '../../public/img/M02_tri.jpg'))
+        await S.wait_for_selector('#dlgForm .imgedit img', timeout=10000)
+        await S.click('#dlgForm [type=submit]'); await S.wait_for_timeout(1500)
+        url = sql("select data->'images'->>'S' from menus where id='M03'")
+        check('menu photo uploaded to storage', '/storage/v1/object/public/menu-images/M03/' in url, url)
+        await C2.wait_for_function("!!document.querySelector('[data-menu=M03] img')", timeout=15000)
+        check('shop shows the new menu photo', True)
+        st = await C2.evaluate("fetch(document.querySelector('[data-menu=M03] img').src).then(r=>r.status)")
+        check('photo file is served', st == 200, st)
+        await S.click('[data-edit=menus][data-id=M03]'); await S.wait_for_selector('#dlgForm [data-imgdel=S]')
+        await S.click('#dlgForm [data-imgdel=S]'); await S.click('#dlgForm [type=submit]'); await S.wait_for_timeout(1500)
+        check('menu photo removed', sql("select coalesce(data->'images'->>'S','') from menus where id='M03'") == '')
+        await S.screenshot(path=OUT + '/5_menu_tab.png')
+
         # chat both ways
         await A.click('[data-sub=kitchen]'); await A.wait_for_selector('[data-chat=O0001]')
         await A.click('[data-chat=O0001]'); await A.fill('#chatText', 'ได้รับเงินแล้วค่ะ'); await A.click('#chatSend')

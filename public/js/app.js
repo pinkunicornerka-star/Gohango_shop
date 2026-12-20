@@ -94,7 +94,7 @@ const menuOK=m=>combos(m).some(c=>feasible(c));
 const DOT=['#c8553d','#8a5a2b','#e0a43a','#4f7d3a','#b8432f','#7d4f8a','#3a6f8a'];
 function oni(shape,color){const sq=shape==='sq';const rice=sq?'<rect x="12" y="12" width="76" height="76" rx="22" fill="#fff" stroke="#ffc2cb" stroke-width="3"/>':'<path d="M50 8C62 8 92 70 92 80c0 8-6 12-14 12H22c-8 0-14-4-14-12C8 70 38 8 50 8z" fill="#fff" stroke="#ffc2cb" stroke-width="3"/>';
   const y=sq?40:50;return `<svg viewBox="0 0 100 100" aria-hidden="true">${rice}<circle cx="50" cy="${sq?22:26}" r="5" fill="${color}"/><ellipse cx="41" cy="${y}" rx="3.2" ry="4" fill="#2b1a1d"/><ellipse cx="59" cy="${y}" rx="3.2" ry="4" fill="#2b1a1d"/><circle cx="42.2" cy="${y-1.4}" r="1.1" fill="#fff"/><circle cx="60.2" cy="${y-1.4}" r="1.1" fill="#fff"/><ellipse cx="33" cy="${y+8}" rx="5" ry="3" fill="#ff9fb0" opacity=".85"/><ellipse cx="67" cy="${y+8}" rx="5" ry="3" fill="#ff9fb0" opacity=".85"/><path d="M45 ${y+6}q5 5 10 0" fill="none" stroke="#2b1a1d" stroke-width="2.2" stroke-linecap="round"/><rect x="30" y="${sq?62:66}" width="40" height="${sq?26:26}" rx="4" fill="#1c1b1b"/></svg>`}
-const imgOK=p=>typeof p==='string'&&/^\/?img\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(p);
+const imgOK=p=>typeof p==='string'&&(/^\/?img\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(p)||(p.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p))||!!(window.GH_IMG_OK&&window.GH_IMG_OK(p)));
 function imgOf(mid,sid){const im=S.menus[mid]?.images||{};if(sid)return imgOK(im[sid])?im[sid]:null;for(const z of act('sizes'))if(imgOK(im[z.id]))return im[z.id];return Object.values(im).find(imgOK)||null}
 const FLAME=c=>`<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1c1 6 8 9 8 17a8 8 0 0 1-16 0c0-4 2-6 4-8 0 3 1 5 3 5-1-5 0-10 1-14z" fill="${c}"/><path d="M12 14c2 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-7z" fill="#ffd34d"/></svg>`;
 function burst(btn,level){level=+level||0;if(level<=0||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -174,10 +174,10 @@ async function sendSlip(id){const data=pendingSlip[id];if(!data){toast('กร�
   try{await db.doc('customers/'+uid+'/slips/'+id).set({data,created_at:Date.now()});await GH_BACKEND.claimPayment(id);delete pendingSlip[id];toast('ส่งสลิปแล้ว ร้านกำลังตรวจสอบ')}
   catch(x){toast('ส่งสลิปไม่สำเร็จ ลองแนบใหม่อีกครั้ง')}finally{delete sending[id];renderMine()}}
 const slipOK=d=>typeof d==='string'&&d.length<260000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d);
-async function compressImg(file){const url=URL.createObjectURL(file);try{
+async function compressImg(file,steps=[[1100,.75],[1000,.6],[850,.55],[700,.5],[560,.45]],limit=180000){const url=URL.createObjectURL(file);try{
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
   const draw=(mx,q)=>{const k=Math.min(1,mx/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
-  for(const[mx,q] of [[1100,.75],[1000,.6],[850,.55],[700,.5],[560,.45]]){const d=draw(mx,q);if(d.length<180000)return d}
+  for(const[mx,q] of steps){const d=draw(mx,q);if(d.length<limit)return d}
   return draw(450,.4)}finally{URL.revokeObjectURL(url)}}
 const FLOW=['awaiting_payment','pending','cooking','ready','completed'];
 const FLOW_TH=['ชำระเงิน','รอคิว','กำลังทำ','พร้อมส่ง','จัดส่งแล้ว'];
@@ -377,16 +377,23 @@ function nextId(col,p){let n=0;Object.keys(S[col]).forEach(id=>{const m=id.match
 const ingOpts=v=>list('ingredients').map(i=>`<option value="${esc(i.id)}"${i.id===v?' selected':''}>${esc(i.id)} ${esc(i.name)} (${esc(i.usage_unit)})${yes(i.active)?'':' [ปิด]'}</option>`).join('');
 const rrow=(mode,r={})=>`<div class="rrow${mode==='scale'?'':' noscale'}"><select data-r="ing" aria-label="วัตถุดิบ">${ingOpts(r.ingredient_id)}</select><input data-r="qty" type="number" step="any" min="0" value="${esc(r.qty??'')}" aria-label="ปริมาณ" placeholder="ปริมาณ">${mode==='scale'?`<select data-r="scale" aria-label="คูณตามขนาด"><option value="rice"${r.scale!=='fixed'?' selected':''}>คูณตามขนาด</option><option value="fixed"${r.scale==='fixed'?' selected':''}>เท่าเดิมทุกขนาด</option></select>`:''}<button type="button" data-rdel aria-label="ลบแถว">✕</button></div>`;
 let dlgSave=null,curModeV='plain';
+/* ---------- menu photos (one per size) ---------- */
+let imgDraft={},imgMenuName='';
+const imgCell=z=>{const v=imgDraft[z.id];return `<div class="imgcell"><div class="imgbox">${imgOK(v)?`<img src="${esc(v)}" alt="รูป${esc(imgMenuName)} ขนาด${esc(z.name_th)}">`:'<span class="small muted">ยังไม่มีรูป</span>'}</div><b class="small">ขนาด${esc(z.name_th)}</b><label class="slipbtn imgbtn"><input class="vh" type="file" accept="image/*" data-menuimg="${esc(z.id)}">${v?'เปลี่ยนรูป':'เพิ่มรูป'}</label>${v?`<button type="button" data-imgdel="${esc(z.id)}">ลบรูป</button>`:''}</div>`};
+const redrawImgs=()=>{const el=document.querySelector('#dlgForm .imgedit');if(el)el.innerHTML=list('sizes').map(imgCell).join('')};
+const compressMenuImg=f=>compressImg(f,[[900,.82],[800,.78],[700,.72],[600,.66],[500,.6]],260000);
 function dialog(html,onSave){const f=$('#dlgForm');f.innerHTML=html+`<p class="err" id="dlgErr"></p><div class="dlgbtns"><button type="button" data-close>ยกเลิก</button><button class="pri" type="submit">บันทึก</button></div>`;dlgSave=onSave;$('#dlg').showModal()}
 function openEdit(col,id){
   const sp=SPEC[col];curModeV=sp.recipe||'plain';const isNew=!id,cur=isNew?{active:'Y',spicy_allowed:'Y',rice_multiplier:1,filling_multiplier:1,add_price:0,recipe:[],fillings:[]}:{...S[col][id]};
   const fields=sp.f.map(([k,l,t,only])=>{const dis=only==='new'&&!isNew;if(t==='bool')return `<label class="chk"><input type="checkbox" data-f="${k}" ${(k==='spicy_allowed'?cur[k]!=='N':yes(cur[k]))?'checked':''}> ${l}</label>`;return `<label>${l}<input data-f="${k}" ${t==='num'?'type="number" step="any"':''} value="${esc(cur[k]??'')}" ${dis?'disabled title="แก้ยอดผ่านปุ่มรับเข้า/นับสต๊อก"':''}></label>`}).join('');
   const bySize=col==='menus'||col==='fillings';
+  imgDraft={...(col==='menus'&&cur.images||{})};imgMenuName=cur.name_th||'';
+  const photos=col==='menus'?`<h3>รูปเมนู</h3><p class="small muted">แยกตามขนาด เลือกรูปจากเครื่องหรือถ่ายใหม่ได้ ระบบย่อรูปให้เอง กด "บันทึก" เพื่อใช้รูปใหม่</p><div class="imgedit">${list('sizes').map(imgCell).join('')}</div>`:'';
   const baseFor=z=>{const rm=+z.rice_multiplier||1,fm=+z.filling_multiplier||1;return (cur.recipe||[]).map(r=>({ingredient_id:r.ingredient_id,qty:Math.round(r.qty*(col==='menus'?(r.scale==='fixed'?1:rm):fm)*1000)/1000}))};
   const recipe=!sp.recipe?'':bySize?`<h3>สูตรแยกตามขนาด (ปริมาณต่อ 1 ชิ้น)</h3><p class="small muted">ใส่วัตถุดิบและปริมาณจริงของแต่ละขนาด ระบบจะตัดสต๊อกและคิดต้นทุนตามสูตรของขนาดที่ลูกค้าเลือก</p>${list('sizes').map(z=>`<div class="szrec"><h4>ขนาด${esc(z.name_th)}${yes(z.active)?'':' (ปิดขายอยู่)'}</h4><div class="rrows" data-size="${esc(z.id)}">${(Array.isArray(cur.recipe_by_size?.[z.id])?cur.recipe_by_size[z.id]:baseFor(z)).map(r=>rrow('plain',r)).join('')}</div><button type="button" data-radd="${esc(z.id)}">+ เพิ่มวัตถุดิบ (ขนาด${esc(z.name_th)})</button></div>`).join('')}`
     :`<h3>สูตรต่อ 1 ชิ้น</h3><div id="rrows">${(cur.recipe||[]).map(r=>rrow(sp.recipe,r)).join('')}</div><button type="button" id="radd">+ เพิ่มวัตถุดิบในสูตร</button>`;
   const fill=sp.fill?`<h3>ไส้ที่ลูกค้าเลือกได้</h3><div class="fgrid">${list('fillings').map(f=>`<label class="chk"><input type="checkbox" data-fill="${esc(f.id)}" ${(cur.fillings||[]).includes(f.id)?'checked':''}> ${esc(f.name_th)}</label>`).join('')}</div>`:'';
-  dialog(`<h2>${isNew?'เพิ่ม':'แก้ไข'}${sp.t}</h2><label>รหัส<input id="fId" value="${esc(id||nextId(col,sp.p))}" ${isNew?'':'disabled'} pattern="[A-Za-z0-9_-]+" required></label><div class="fgrid">${fields}</div>${fill}${recipe}<p class="small muted">ไม่ลบข้อมูล ใช้การปิดใช้งานแทน เพื่อให้ออเดอร์เก่ายังอ้างอิงได้</p>`,async()=>{
+  dialog(`<h2>${isNew?'เพิ่ม':'แก้ไข'}${sp.t}</h2><label>รหัส<input id="fId" value="${esc(id||nextId(col,sp.p))}" ${isNew?'':'disabled'} pattern="[A-Za-z0-9_-]+" required></label><div class="fgrid">${fields}</div>${photos}${fill}${recipe}<p class="small muted">ไม่ลบข้อมูล ใช้การปิดใช้งานแทน เพื่อให้ออเดอร์เก่ายังอ้างอิงได้</p>`,async()=>{
     const nid=$('#fId').value.trim();if(!/^[A-Za-z0-9_-]+$/.test(nid))throw new Error('รหัสใช้ได้เฉพาะ A-Z, 0-9');if(isNew&&S[col][nid])throw new Error('รหัสนี้มีอยู่แล้ว');
     const o={...cur};document.querySelectorAll('#dlgForm [data-f]').forEach(el=>{const k=el.dataset.f,t=sp.f.find(x=>x[0]===k)[2];if(el.disabled)return;o[k]=t==='bool'?(el.checked?'Y':'N'):t==='num'?(el.value===''?0:+el.value):el.value.trim()});
     const rowsOf=sel2=>[...document.querySelectorAll(sel2)].map(r=>({ingredient_id:r.querySelector('[data-r=ing]').value,qty:+r.querySelector('[data-r=qty]').value||0})).filter(r=>r.ingredient_id&&r.qty>0);
@@ -394,6 +401,10 @@ function openEdit(col,id){
     else if(sp.recipe)o.recipe=[...document.querySelectorAll('#rrows .rrow')].map(r=>({ingredient_id:r.querySelector('[data-r=ing]').value,qty:+r.querySelector('[data-r=qty]').value||0,...(sp.recipe==='scale'?{scale:r.querySelector('[data-r=scale]').value}:{})})).filter(r=>r.ingredient_id&&r.qty>0);
     if(sp.fill)o.fillings=[...document.querySelectorAll('#dlgForm [data-fill]:checked')].map(x=>x.dataset.fill);
     if(!(o.name_th||o.name))throw new Error('กรุณากรอกชื่อ');
+    if(col==='menus'){const imgs={},old=cur.images||{};for(const z of list('sizes')){let v=imgDraft[z.id];if(!v)continue;
+        if(v.startsWith('data:')&&window.GH_BACKEND?.uploadMenuImage){try{v=await GH_BACKEND.uploadMenuImage(nid,z.id,v,old[z.id])}catch(x){throw new Error('อัปโหลดรูปไม่สำเร็จ: '+(x?.message||x))}}
+        imgs[z.id]=v}
+      o.images=imgs;if(window.GH_BACKEND?.removeMenuImages)GH_BACKEND.removeMenuImages(Object.values(old).filter(u=>!Object.values(imgs).includes(u))).catch(()=>{})}
     await db.doc(col+'/'+nid).set(o);toast('บันทึก'+sp.t+'แล้ว')})}
 function openMove(type,iid){
   const i=S.ingredients[iid];const cur=stockMap()[iid]??0;const u=esc(i.usage_unit);
@@ -547,6 +558,7 @@ document.addEventListener('click',e=>{if(!actx){try{actx=new (window.AudioContex
   else if(b.id==='radd')$('#rrows').insertAdjacentHTML('beforeend',rrow(curModeV));
   else if(d.radd)document.querySelector(`#dlgForm .rrows[data-size="${CSS.escape(d.radd)}"]`)?.insertAdjacentHTML('beforeend',rrow('plain'));
   else if('rdel' in d)b.closest('.rrow').remove();
+  else if(d.imgdel){delete imgDraft[d.imgdel];redrawImgs()}
   else if('close' in d)$('#dlg').close();
 });
 document.addEventListener('submit',async e=>{e.preventDefault();
@@ -556,7 +568,10 @@ document.addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.id==='exForm'){const amt=+$('#exAmt').value;if(!(amt>0))return toast('กรุณากรอกจำนวนเงิน');try{await db.collection('expenses').add({date:$('#exDate').value,category:$('#exCat').value.trim(),description:$('#exDesc').value.trim(),amount:amt,type:$('#exType').value});$('#exAmt').value='';$('#exDesc').value='';toast('บันทึกค่าใช้จ่ายแล้ว')}catch(x){toast('บันทึกไม่สำเร็จ')}}
 });
 $('#chatDlg').addEventListener('close',closeChat);
-document.addEventListener('change',async e=>{const t=e.target;if(t.id==='chatFile'){const f=t.files?.[0];t.value='';if(!f)return;try{chatImg=await compressImg(f);showChatImg()}catch(x){toast('เปิดรูปนี้ไม่ได้')}return}
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.matches?.('input[data-menuimg]')){const f=t.files?.[0],z=t.dataset.menuimg;t.value='';if(!f)return;
+    if(!/^image\//.test(f.type)&&!/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)){toast('กรุณาเลือกไฟล์รูปภาพ');return}
+    try{toast('กำลังเตรียมรูป…');imgDraft[z]=await compressMenuImg(f);redrawImgs()}catch(x){toast('เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น หรือถ่ายภาพหน้าจอแล้วเลือกใหม่')}return}if(t.id==='chatFile'){const f=t.files?.[0];t.value='';if(!f)return;try{chatImg=await compressImg(f);showChatImg()}catch(x){toast('เปิดรูปนี้ไม่ได้')}return}
   if(!t.matches?.('input[data-slip]'))return;const f=t.files?.[0];if(!f)return;
   if(!/^image\//.test(f.type)&&!/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)){toast('กรุณาเลือกไฟล์รูปภาพ');return}
   try{const id=t.dataset.slip;sending[id]=1;renderMine();pendingSlip[id]=await compressImg(f);await sendSlip(id)}catch(x){toast('เปิดรูปนี้ไม่ได้ ลองถ่ายภาพหน้าจอสลิปแล้วเลือกใหม่')}});
