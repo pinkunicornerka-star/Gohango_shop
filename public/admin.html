@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOHANGO หลังบ้าน</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="logo"><span class="brandmark"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8C62 8 92 70 92 80c0 8-6 12-14 12H22c-8 0-14-4-14-12C8 70 38 8 50 8z" fill="#fff"/><ellipse cx="41" cy="50" rx="4" ry="5" fill="#2b1a1d"/><ellipse cx="59" cy="50" rx="4" ry="5" fill="#2b1a1d"/><ellipse cx="32" cy="60" rx="6" ry="3.5" fill="#ff9fb0"/><ellipse cx="68" cy="60" rx="6" ry="3.5" fill="#ff9fb0"/><rect x="30" y="66" width="40" height="26" rx="4" fill="#1c1b1b"/></svg></span><span class="brandname">GOHANGO</span> <b class="brandsub">โกฮังโก</b><i id="modeTag" hidden>หลังบ้าน</i></div>
+  <div class="soundbar"><button type="button" id="soundBtn" class="hbtn">เสียงแจ้งเตือน: ปิด</button><button type="button" id="soundTest" class="hbtn">ทดสอบ</button><span id="soundNote" class="small muted">แตะเปิดเสียงทุกครั้งที่เปิดหน้าหลังบ้าน เมื่อมีออเดอร์ใหม่ระบบจะพูดแจ้งเตือน</span></div>
+  <div id="whoBar" hidden><span></span><button type="button" id="logoutBtn">ออกจากระบบ</button></div>
+  <span id="status">กำลังเชื่อมต่อ…</span>
+  <a class="lnk" id="toShop" href="/" target="_blank" rel="noopener" hidden>ดูหน้าร้าน</a>
+</div></header>
+
+<div class="shopwrap">
+<section id="v-shop">
+  <div id="chatBanner"></div>
+  <div class="topbar"><div class="wrap">
+    <div><h1 id="shopName">GOHANGO ข้าวปั้นญี่ปุ่นสไตล์ไทย</h1><p class="tagline">หิวระหว่างคาบ? สั่งเลย ส่งถึงหอ ส่งถึงตึกเรียน</p><div class="openline"><span id="openLine"></span> · <span id="qMini">คิวตอนนี้ – คิว</span></div></div>
+    <span class="acts"><button type="button" class="dark mineBtn" id="goStatus" hidden>ออเดอร์ของฉัน</button><button type="button" class="trackBtn" id="trackBtn">ติดตามออเดอร์เดิม</button></span>
+  </div></div>
+  <div id="pgOrder" class="wrap">
+    <div class="two">
+      <div>
+        <h2>1. เลือกเมนู</h2>
+        <div id="menuGrid" class="grid"></div>
+        <div id="builder" class="card"></div>
+      </div>
+      <aside class="card cart">
+        <h2>ตะกร้าของคุณ</h2>
+        <div id="cartList"></div>
+        <form id="checkout" autocomplete="off">
+          <div class="row">
+            <label>ชื่อผู้รับ *<input id="cName" name="gh-name" autocomplete="off" required maxlength="60"></label>
+            <label>เบอร์โทร *<input id="cPhone" name="gh-phone" type="tel" autocomplete="off" required maxlength="20"></label>
+          </div>
+          <div class="dnote" id="dNote" hidden></div>
+          <label>ที่อยู่จัดส่ง / หมายเหตุ<textarea id="cAddr" name="gh-address" autocomplete="off" maxlength="400" placeholder="เช่น หอ A ห้อง 204 · ไม่ใส่ต้นหอม"></textarea></label>
+          <input type="hidden" id="cNote" value="">
+          <label class="chk" style="font-size:14px"><input type="checkbox" id="cConsent"> <span>ยินยอมให้ร้านใช้ข้อมูลนี้เพื่อจัดส่งและติดต่อ (<a href="/privacy" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a>)</span></label>
+          <button class="pri" id="confirmBtn" type="submit">ยืนยันการสั่งซื้อ</button>
+          <p class="small muted" style="margin:0;text-align:center">ชำระด้วยการสแกน QR พร้อมเพย์หลังยืนยัน</p>
+          <p class="err" id="ckMsg" role="alert"></p>
+        </form>
+      </aside>
+    </div>
+  </div>
+  <div id="pgStatus" hidden>
+    <div class="shero"><div class="wrap" id="sHero"></div></div>
+    <div class="wrap"><div id="myOrder"></div><p style="margin:20px 0"><button type="button" class="pri" id="orderMore">+ สั่งเมนูเพิ่ม</button></p></div>
+  </div>
+  <div class="cartbar" id="cartBar" hidden><span id="cbText"></span><button type="button" class="pri" id="cbGo">ไปที่ตะกร้า · ชำระเงิน</button></div>
+</section>
+
+<section id="v-back" hidden>
+  <div id="gate" class="card gate" hidden><h2>หน้านี้สำหรับเจ้าของร้านและพนักงาน</h2><p class="muted">ถ้าคุณเป็นลูกค้า สั่งอาหารได้ที่หน้าร้าน</p><a href="/">ไปหน้าร้าน</a></div>
+  <div id="backApp" class="shell" data-tab="kitchen">
+    <nav class="side" aria-label="เมนูหลังบ้าน">
+      <div class="subnav" id="subnav">
+        <button type="button" data-sub="kitchen" class="on" aria-current="page"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg><span>ออเดอร์สด</span></button>
+        <button type="button" data-sub="dash"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>แดชบอร์ด</span></button>
+        <button type="button" data-sub="orders"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>ประวัติออเดอร์</span></button>
+        <button type="button" data-sub="stock"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>สต๊อกวัตถุดิบ</span></button>
+        <button type="button" data-sub="menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>เมนูและสูตร</span></button>
+        <button type="button" data-sub="cost"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></svg><span>ต้นทุนต่อชิ้น</span></button>
+        <button type="button" data-sub="money"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>กำไร / ขาดทุน</span></button>
+        <button type="button" data-sub="settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span>ตั้งค่าร้าน</span></button>
+      </div>
+    </nav>
+    <main class="mainarea" id="mainArea">
+      <div id="shopChatBanner"></div>
+      <div id="seedCard" class="card" hidden><h2>ร้านยังไม่มีข้อมูล</h2><p>นำเข้าเมนู วัตถุดิบ สูตร และค่าตั้งต้นของร้าน (เพิ่มเฉพาะรายการที่ยังไม่มี ไม่เขียนทับข้อมูลเดิม)</p><button class="pri" type="button" id="seedBtn">นำเข้าข้อมูลตั้งต้น</button><p class="err" id="seedMsg"></p></div>
+      <details id="staffCard" class="card" hidden><summary><b>บัญชีผู้ใช้หลังบ้าน</b> <span class="small muted">อนุมัติพนักงานใหม่ / เปลี่ยนสิทธิ์</span></summary><div id="staffList"><p class="muted">กำลังโหลด…</p></div></details>
+      <div id="adminBody" tabindex="-1"></div>
+    </main>
+  </div>
+</section>
+</div>
+
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
+<dialog id="chatDlg" class="chatdlg" aria-labelledby="chatTitle">
+  <div class="chathead"><h2 id="chatTitle">แชท</h2><button type="button" id="chatClose">ปิด</button></div>
+  <div id="chatList" class="chatlist" aria-live="polite"></div>
+  <div id="chatPrev"></div>
+  <form id="chatForm" class="chatform"><label class="chatimg"><input class="vh" type="file" accept="image/*" id="chatFile">แนบรูป</label><input id="chatText" maxlength="500" placeholder="พิมพ์ข้อความ…" autocomplete="off" aria-label="ข้อความ"><button class="pri" type="submit" id="chatSend">ส่ง</button></form>
+</dialog>
+<div id="toast" hidden role="status"></div>
+<footer><div class="wrap" id="foot">© GOHANGO โกฮังโก · <a href="/privacy">นโยบายความเป็นส่วนตัว</a></div></footer>
+
+<div id="loginBox" hidden>
+  <form id="loginForm" class="card">
+    <h2 id="lgTitle">เข้าสู่ระบบหลังบ้าน GOHANGO</h2>
+    <label>อีเมล<input id="lgEmail" type="email" autocomplete="username" required></label>
+    <label>รหัสผ่าน<input id="lgPass" type="password" autocomplete="current-password" minlength="8" required></label>
+    <button class="pri" type="submit" id="lgBtn">เข้าสู่ระบบ</button>
+    <p class="err" id="lgErr" role="alert"></p>
+    <p class="small" style="margin:0;display:flex;gap:12px;flex-wrap:wrap"><button type="button" class="linkbtn" id="lgSwitch">สมัครบัญชีพนักงาน</button><button type="button" class="linkbtn" id="lgForgot">ลืมรหัสผ่าน</button></p>
+    <p class="small muted" style="margin:0">สำหรับเจ้าของร้านและพนักงานเท่านั้น บัญชีที่สมัครใหม่ต้องรอเจ้าของร้านอนุมัติก่อนใช้งาน · ลูกค้าสั่งอาหารได้ที่ <a href="/">หน้าร้าน</a></p>
+  </form>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="/vendor/supabase.js"></script>
+<script src="/js/env.js"></script>
+<script>window.GOHANGO_MODE="back"</script>
+<script src="/js/admin-auth.js"></script>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/js/rules.js"></script>
+<script src="/js/supabase-adapter.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

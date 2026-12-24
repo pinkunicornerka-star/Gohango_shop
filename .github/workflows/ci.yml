@@ -1,0 +1,35 @@
+# Runs on every push and pull request: unit tests + database/API/security tests on a throwaway Postgres.
+# If this fails, fix it before merging into main (= before it reaches the real shop).
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: gh }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Syntax check
+        run: for f in public/js/*.js api/*.js api/_lib/*.js scripts/*.mjs; do node --check "$f"; done
+      - name: Unit tests (business rules)
+        run: npm test
+      - name: Database schema + starting data
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d gh -v ON_ERROR_STOP=1 -q -f tests/local/supabase-stub.sql
+          node scripts/migrate.mjs --seed
+      - name: API + Row Level Security tests
+        run: |
+          SUPABASE_URL=http://localhost:5099 SUPABASE_ANON_KEY=test-anon npm run build
+          node tests/local/server.mjs & sleep 2
+          node --test --test-concurrency=1 tests/local/api-rls.test.mjs
